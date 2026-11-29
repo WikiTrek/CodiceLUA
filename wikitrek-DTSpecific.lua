@@ -1,4 +1,4 @@
--- Upload automatica di PageToGitHub il 2026-11-29T23:33:33+01:00
+-- Upload automatica di PageToGitHub il 2026-11-29T23:33:40+01:00
 -- Questo codice proviene da Modulo:wikitrek-DTSpecific
 --- This module represent the package containing specific functions to access data from the WikiBase instance DataTrek
 -- @module p
@@ -190,7 +190,7 @@ function p.ListAppearances(frame)
         	if v.printouts[Property][1] == nil then
         		Character = "''Senza pagina''"
         	else
-				for _, CurrChar in pairs(v.printouts[Actor]) do
+				for _, CurrChar in pairs(v.printouts[Property]) do
 					Character = CurrChar.fulltext
 					if FinalArray[Character] == nil then
 						FinalArray[Character] = {}
