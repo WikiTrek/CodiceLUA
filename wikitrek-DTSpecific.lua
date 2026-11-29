@@ -1,4 +1,4 @@
--- Upload automatica di PageToGitHub il 2026-11-29T23:33:18+01:00
+-- Upload automatica di PageToGitHub il 2026-11-29T23:33:27+01:00
 -- Questo codice proviene da Modulo:wikitrek-DTSpecific
 --- This module represent the package containing specific functions to access data from the WikiBase instance DataTrek
 -- @module p
@@ -169,8 +169,11 @@ end
 function p.ListAppearances(frame)
 	local FinalArray = {}
 	local FinalString = ""
+	-- Titolo della pagina dell'attore: è il VALORE della proprietà "Interprete"
 	local Actor = mw.title.getCurrentTitle().text
-	local QueryResult = mw.smw.getQueryResult('[[Interprete::' .. Actor .. ']]|?' .. Actor .. '|limit=500|sort=Data di pubblicazione originale,Numero di produzione|order=asc')
+	-- NOME della proprietà che contiene i personaggi interpretati (senza punti)
+	local Property = ActorPropertyName(Actor)
+	local QueryResult = mw.smw.getQueryResult('[[Interprete::' .. Actor .. ']]|?' .. Property .. '|limit=500|sort=Data di pubblicazione originale,Numero di produzione|order=asc')
 	
 	if QueryResult == nil then
         return "''Nessun risultato''"
