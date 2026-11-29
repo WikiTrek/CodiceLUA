@@ -1,10 +1,34 @@
--- [P2G] Auto upload by PageToGitHub on 2024-06-17T12:38:04+02:00
--- [P2G] This code from page Modulo:wikitrek-DTEpisodio
+-- Upload automatica di PageToGitHub il 2026-11-29T23:32:57+01:00
+-- Questo codice proviene da Modulo:wikitrek-DTEpisodio
 -- Keyword: wikitrek
 local LabelOrLink = require('Modulo:DTBase').LabelOrLink
 local DescrWithTemplate = require('Modulo:DTGenerico').DescrWithTemplate
 
 local p = {}
+
+--- Restituisce il nome di un interprete in una forma utilizzabile come
+-- nome di proprietà semantica.
+--
+-- Semantic MediaWiki legge il punto nel nome di una proprietà come una
+-- "catena di proprietà" (Proprietà1.Proprietà2) e rifiuta l'annotazione.
+-- Per questo i punti vengono rimossi: "Andrew J. Robinson" diventa
+-- "Andrew J Robinson".
+--
+-- ATTENZIONE: il risultato va usato SOLO come nome di proprietà.
+-- Titoli, collegamenti e valori delle proprietà restano quelli originali.
+-- La funzione è esportata perché chi legge la proprietà (Modulo:DTSpecific)
+-- deve applicare la stessa trasformazione di chi la scrive.
+--
+-- @param actorName stringa: titolo della pagina (o etichetta) dell'interprete
+-- @return stringa: il nome senza punti
+function p.ActorPropertyName(actorName)
+	-- "%." è il punto letterale: nei pattern Lua "." da solo vale
+	-- "qualsiasi carattere".
+	-- Le parentesi esterne tengono solo il primo valore restituito da gsub
+	-- (la stringa) e scartano il secondo (il numero di sostituzioni).
+	return (string.gsub(actorName, '%.', ''))
+end
+
 function p.GetActors(frame, AddSemantic)
 	-- Personaggio (P10)
 	-- Prefisso (P15)
@@ -95,7 +119,7 @@ function p.GetActors(frame, AddSemantic)
 		--Character
 		if MakeWikiLink then
 			if AddSemantic then
-				if string.sub(CharLink, 1, 8) == "Special:" then
+				if string.sub(CharLink, 1, 7) == "Special" then
 					Result['Character'] = Prefix .. '[[' .. CharLink .. '|' .. CharLabel .. ']]' .. Suffix  .. frame:callParserFunction('#set:', 'Personaggio=' .. CharLabel)
 				else
 					Result['Character'] = Prefix .. '[[' .. CharLink .. '|' .. CharLabel .. ']]' .. Suffix  .. frame:callParserFunction('#set:', 'Personaggio=' .. CharLink)
@@ -110,10 +134,10 @@ function p.GetActors(frame, AddSemantic)
 		--Actor
 		if AddSemantic then
 			--Result['Actor'] = '[[Interprete::' .. actorLabel .. ']]' .. frame:callParserFunction('#set:', actorLabel .. '=' .. CharLabel)
-			if string.sub(CharLink, 1, 8) == "Special:" then
+			if string.sub(actorLink, 1, 7) == "Special" then
 				Result['Actor'] = '[[' .. actorLink .. '|' .. actorLabel .. ']]' .. frame:callParserFunction('#set:', actorLabel .. '=' .. CharLabel) .. frame:callParserFunction('#set:', 'Interprete=' .. actorLabel)
 			else
-				Result['Actor'] = '[[' .. actorLink .. '|' .. actorLabel .. ']]' .. frame:callParserFunction('#set:', actorLabel .. '=' .. CharLink) .. frame:callParserFunction('#set:', 'Interprete=' .. actorLabel)
+				Result['Actor'] = '[[' .. actorLink .. '|' .. actorLabel .. ']]' .. frame:callParserFunction('#set:', actorLink .. '=' .. CharLink) .. frame:callParserFunction('#set:', 'Interprete=' .. actorLink)
 			end
 		else
 			Result['Actor'] = '[[' .. actorLink .. '|' .. actorLabel .. ']]'
