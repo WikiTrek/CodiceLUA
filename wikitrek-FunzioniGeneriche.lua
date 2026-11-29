@@ -1,5 +1,5 @@
--- [P2G] Auto upload by PageToGitHub on 2023-12-10T22:03:49+01:00
--- [P2G] This code from page Modulo:wikitrek-FunzioniGeneriche
+-- Upload automatica di PageToGitHub il 2026-11-29T23:44:29+01:00
+-- Questo codice proviene da Modulo:wikitrek-FunzioniGeneriche
 -- Keyword: wikitrek
 local p = {} --p stands for package
 
@@ -80,12 +80,12 @@ function p.TableFromArray(AllRows)
 					end
 					Cell:node(List)
 				else
-					if type(Field) == "table" then
+					if type(Field[1]) == "table" then
 						Cell
-							:wikitext(Field[1])
+							:wikitext(Field[1][1])
 					else
 						Cell
-							:wikitext(Field)
+							:wikitext(Field[1])
 					end
 				end
 			end
@@ -240,17 +240,20 @@ end
 -- @return Bare name of the ship
 function p.ShipNameCore(designation)
 	local FullName = designation
-	local Prefixes = {"USS ", "IKS ", "ECS ", "''", "<i>", "</i>", " %(reboot%)", " %(Kelvin Timeline%)"}
+	local Prefixes = {"USS ", "IKS ", "ECS ", "HMS ", "SS ", "''", "<i>", "</i>", " %(reboot%)", " %(Kelvin Timeline%)"}
 	
 	-- Removes prefix
 	for _, Prefix in ipairs(Prefixes) do
 		FullName = FullName:gsub((Prefix), "")
 	end
 	
-	--Removes suffix year or number specification
-	FullName = FullName:gsub("%s%(%d+%)", "")
-	--Removes suffix registry number
-	FullName = FullName:gsub("%s[^%s]+$", "")
+	--Further process the string only if it contains multiple words
+	if FullName:match("%s") ~= nil then
+		--Removes suffix year or number specification
+		FullName = FullName:gsub("%s%(%d+%)", "")
+		--Removes suffix registry number
+		FullName = FullName:gsub("%s[^%s]+$", "")
+	end 
 	
 	return FullName
 end
@@ -395,7 +398,14 @@ function p.PerformersToSemantic(frame)
 		--print(string.rep("-",100))
 		mw.smw.set("Personaggio=" .. Character)
 		mw.smw.set("Interprete=" .. Performer)
-		mw.smw.set(Performer .. " = " .. Character)
+		-- Qui il nome dell'interprete diventa il NOME di una proprietà: SMW non
+		-- accetta i punti (li legge come "catena di proprietà"), quindi vanno
+		-- rimossi, come fa ActorPropertyName in Modulo:DTEpisodio.
+		-- La regola è ripetuta qui, senza richiamare quel modulo, per evitare
+		-- il rischio di una dipendenza circolare tra i moduli.
+		-- Le parentesi esterne scartano il secondo valore restituito da gsub.
+		local PropertyName = (string.gsub(Performer, "%.", ""))
+		mw.smw.set(PropertyName .. " = " .. Character)
 	end
 end
 function p.ParameterToSemanticTest(frame)
