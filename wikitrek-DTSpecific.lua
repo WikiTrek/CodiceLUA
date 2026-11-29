@@ -1,5 +1,5 @@
--- [P2G] Auto upload by PageToGitHub on 2024-05-07T14:11:27+02:00
--- [P2G] This code from page Modulo:wikitrek-DTSpecific
+-- Upload automatica di PageToGitHub il 2026-11-29T23:33:18+01:00
+-- Questo codice proviene da Modulo:wikitrek-DTSpecific
 --- This module represent the package containing specific functions to access data from the WikiBase instance DataTrek
 -- @module p
 -- @author Luca Mauri [[Utente:Lucamauri]]
@@ -12,6 +12,10 @@ local print
 local QFromP = require('Modulo:DTGenerico').QFromP
 local SeasonsQty = require('Modulo:DTSem').SeasonsQty
 local LabelOrLink = require('Modulo:DTBase').LabelOrLink
+-- Trasforma il nome di un interprete nel nome della proprietà semantica che
+-- contiene i suoi personaggi. È la stessa funzione che Modulo:DTEpisodio usa
+-- per scrivere la proprietà: così scrittura e lettura restano allineate.
+local ActorPropertyName = require('Modulo:DTEpisodio').ActorPropertyName
 --local PropertiesOnTree = require('Modulo:DTFunzioniComuni').PropertiesOnTree
 local SeriesTree = require('Modulo:DTFunzioniComuni').SeriesTree
 
@@ -81,7 +85,7 @@ function p.ListAppearancesOLD(frame)
     if type(QueryResult) == "table" then
         local Row = ""
         local CurrChar
-        for k, v in pairs(QueryResult.results) do
+        for k, v in ipairs(QueryResult.results) do
         	-- v.fulltext						represents EPISODE
         	-- v.printouts[Actor][1].fulltext	represents CHARACTER
         	--[=[
@@ -166,14 +170,14 @@ function p.ListAppearances(frame)
 	local FinalArray = {}
 	local FinalString = ""
 	local Actor = mw.title.getCurrentTitle().text
-	local QueryResult = mw.smw.getQueryResult('[[Interprete::' .. Actor .. ']]|?' .. Actor .. '|limit=500|sort=Numero di produzione|order=asc')
+	local QueryResult = mw.smw.getQueryResult('[[Interprete::' .. Actor .. ']]|?' .. Actor .. '|limit=500|sort=Data di pubblicazione originale,Numero di produzione|order=asc')
 	
 	if QueryResult == nil then
         return "''Nessun risultato''"
     end
 
     if type(QueryResult) == "table" then
-    	for k, v in pairs(QueryResult.results) do
+    	for k, v in ipairs(QueryResult.results) do
         	-- v.fulltext						represents EPISODE
         	-- v.printouts[Actor][1].fulltext	represents CHARACTER
         	local Episode = v.fulltext
