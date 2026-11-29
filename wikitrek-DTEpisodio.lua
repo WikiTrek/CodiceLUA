@@ -1,4 +1,4 @@
--- Upload automatica di PageToGitHub il 2026-11-29T23:32:57+01:00
+-- Upload automatica di PageToGitHub il 2026-11-29T23:33:08+01:00
 -- Questo codice proviene da Modulo:wikitrek-DTEpisodio
 -- Keyword: wikitrek
 local LabelOrLink = require('Modulo:DTBase').LabelOrLink
@@ -134,10 +134,16 @@ function p.GetActors(frame, AddSemantic)
 		--Actor
 		if AddSemantic then
 			--Result['Actor'] = '[[Interprete::' .. actorLabel .. ']]' .. frame:callParserFunction('#set:', actorLabel .. '=' .. CharLabel)
+			-- L'interprete è usato in due modi:
+			-- 1. come NOME di proprietà (valore: il personaggio), che richiede
+			--    il nome senza punti;
+			-- 2. come VALORE della proprietà "Interprete", che resta invariato.
 			if string.sub(actorLink, 1, 7) == "Special" then
-				Result['Actor'] = '[[' .. actorLink .. '|' .. actorLabel .. ']]' .. frame:callParserFunction('#set:', actorLabel .. '=' .. CharLabel) .. frame:callParserFunction('#set:', 'Interprete=' .. actorLabel)
+				-- Interprete senza pagina su Wikitrek: si usa l'etichetta di DataTrek
+				Result['Actor'] = '[[' .. actorLink .. '|' .. actorLabel .. ']]' .. frame:callParserFunction('#set:', p.ActorPropertyName(actorLabel) .. '=' .. CharLabel) .. frame:callParserFunction('#set:', 'Interprete=' .. actorLabel)
 			else
-				Result['Actor'] = '[[' .. actorLink .. '|' .. actorLabel .. ']]' .. frame:callParserFunction('#set:', actorLink .. '=' .. CharLink) .. frame:callParserFunction('#set:', 'Interprete=' .. actorLink)
+				-- Interprete con pagina: si usa il titolo della pagina
+				Result['Actor'] = '[[' .. actorLink .. '|' .. actorLabel .. ']]' .. frame:callParserFunction('#set:', p.ActorPropertyName(actorLink) .. '=' .. CharLink) .. frame:callParserFunction('#set:', 'Interprete=' .. actorLink)
 			end
 		else
 			Result['Actor'] = '[[' .. actorLink .. '|' .. actorLabel .. ']]'
