@@ -1,5 +1,5 @@
--- [P2G] Auto upload by PageToGitHub on 2025-11-01T18:02:20+01:00
--- [P2G] This code from page Modulo:wikitrek-DTBase
+-- Upload automatica di PageToGitHub il 2026-12-27T18:02:10+01:00
+-- Questo codice proviene da Modulo:wikitrek-DTBase
 --- This module represent the package containing basic functions to access data from the WikiBase instance DataTrek
 -- @module p
 -- @author Luca Mauri [[Utente:Lucamauri]]
@@ -197,7 +197,10 @@ function p.ExternalID(frame)
 		finalList = finalList .. string.char(10) .. "== Fonti Esterne (" .. frame:expandTemplate{title = 'Beta'} .. ") ==" .. string.char(10) .. table.concat(AllSources, string.char(10))
 	end
 	
-	mw.smw.set("finalList = " .. finalList)
+	-- finalList is deliberately NOT stored as a semantic property: it is a
+	-- multi-line wikitext list, which SMW rejects as an invalid page title.
+	-- The single external IDs are already stored by mw.smw.set in the loop above.
+	-- mw.smw.set("finalList = " .. finalList)
 	
 	return finalList
 end
