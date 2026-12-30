@@ -1,4 +1,4 @@
--- Upload automatica di PageToGitHub il 2026-11-29T23:44:29+01:00
+-- Upload automatica di PageToGitHub il 2026-12-30T18:40:52+01:00
 -- Questo codice proviene da Modulo:wikitrek-FunzioniGeneriche
 -- Keyword: wikitrek
 local p = {} --p stands for package
@@ -234,28 +234,63 @@ function p.ShipName(frame)
 	
 	return p.ShipNameCore(FullName)
 end
+-- Fleet prefixes, written as Lua patterns (hence the % before each dot in "S.S.").
+-- They are removed ONLY at the start of the title. To handle a new fleet, add it here.
+local SHIP_PREFIXES = { "USS", "ISS", "IKS", "IRW", "ECS", "HMS", "SS", "S%.S%." }
+
+-- Designations to be removed from the end of the title.
+-- Each pattern ends with $ (matches at the end only) and starts with %s+ (requires a
+-- leading space): a title made of the registry alone, like "NCC-45505", stays untouched.
+local SHIP_SUFFIXES = {
+	"%s+%u%u%u?%-%d[%u%d%-]*$", -- registry: 2-3 capitals, hyphen, digits (NCC-1701-D, NX-01)
+	"%s+NDT%s+%d+$",            -- registry written as two words: NDT 50863
+	"%s+n%.%s*%d+$",            -- numbering: n.4, n.05
+}
+
 --- Extract the name of a ship from its full designation
+-- Removes only the elements it recognises (trailing brackets, prefix, registry, number):
+-- everything else is part of the name and is preserved.
+-- Ships from all timelines are deliberately grouped under the same name.
 --
 -- @param designation The full designation to process
--- @return Bare name of the ship
+-- @return Bare name of the ship (empty string if no designation is given)
 function p.ShipNameCore(designation)
-	local FullName = designation
-	local Prefixes = {"USS ", "IKS ", "ECS ", "HMS ", "SS ", "''", "<i>", "</i>", " %(reboot%)", " %(Kelvin Timeline%)"}
-	
-	-- Removes prefix
-	for _, Prefix in ipairs(Prefixes) do
-		FullName = FullName:gsub((Prefix), "")
+	-- Guard: with no designation (e.g. an item lacking an Italian label)
+	-- return an empty string instead of raising an error
+	if not designation then
+		return ""
 	end
-	
-	--Further process the string only if it contains multiple words
-	if FullName:match("%s") ~= nil then
-		--Removes suffix year or number specification
-		FullName = FullName:gsub("%s%(%d+%)", "")
-		--Removes suffix registry number
-		FullName = FullName:gsub("%s[^%s]+$", "")
-	end 
-	
-	return FullName
+
+	-- 1. Remove italics, both wiki ('') and HTML (<i>, </i>)
+	local name = designation:gsub("''", ""):gsub("</?i>", "")
+	-- ... and leading/trailing spaces
+	name = name:match("^%s*(.-)%s*$")
+
+	-- 2. Remove trailing brackets, whatever they contain: (senza nome 1),
+	--    (reboot), (specchio), (asromu1)... %b() matches a balanced pair of brackets.
+	--    The loop handles two or more consecutive groups.
+	local count
+	repeat
+		name, count = name:gsub("%s+%b()$", "")
+	until count == 0
+
+	-- 3. Remove the fleet prefix, at most one
+	for _, prefix in ipairs(SHIP_PREFIXES) do
+		name, count = name:gsub("^" .. prefix .. "%s+", "")
+		if count > 0 then
+			break
+		end
+	end
+
+	-- 4. Remove trailing registries and numbering.
+	--    The parentheses around gsub discard its second return value (the count)
+	for _, suffix in ipairs(SHIP_SUFFIXES) do
+		name = (name:gsub(suffix, ""))
+	end
+
+	-- 5. "Pod 1" case: a SINGLE word followed by a number.
+	--    "Shuttle tipo 6" has more words, so it does not match and stays unchanged
+	return name:match("^(%S+)%s+%d+$") or name
 end
 --- Test function to check properties sorting
 -- 
