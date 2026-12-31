@@ -1,4 +1,4 @@
--- Upload automatica di PageToGitHub il 2026-12-30T18:40:52+01:00
+-- Upload automatica di PageToGitHub il 2026-12-31T15:12:11+01:00
 -- Questo codice proviene da Modulo:wikitrek-FunzioniGeneriche
 -- Keyword: wikitrek
 local p = {} --p stands for package
@@ -303,62 +303,84 @@ function p.SortedPropertiesList(frame)
 	
 	return table.concat(AllP, ",")
 end
---- Process the value assigned to parameter of the "old"-style template
--- (pre-DataTrek) to sanitize it and pass it as clean value to
--- SMW property using the #set function
+
+-- Properties where ONE list item can legitimately name SEVERAL values (co-authors).
+-- Every other property keeps only the FIRST link of each item, because the further
+-- links are remarks (episodes, places, people) and not values.
+local EveryLinkProperties = {
+	["Autore"] = true,
+	["Storia di"] = true,
+	["Sceneggiatura di"] = true,
+}
+
+--- Extract the values contained in a parameter of an "old"-style template
+-- Accepts an HTML list, one or more wikilinks, or plain text.
+--  * with wikilinks: the first link target of each list item is a value,
+--    or every target for the properties in EveryLinkProperties
+--  * without wikilinks: each list item (or the whole text) is a value
+--
+-- @param PropName Name of the property
+-- @param ParaString Raw value of the template parameter
+-- @return Table (array) of values
+function p.ParameterValues(PropName, ParaString)
+	local Values = {}
+
+	-- Without a list, add dummy tags so that one process serves all cases
+	if string.find(ParaString, "<li>") == nil then
+		ParaString = "<li>" .. ParaString .. "</li>"
+	end
+	-- Decided on the original text, before any cleaning
+	local HasLinks = string.find(ParaString, "%[%[") ~= nil
+
+	-- Assignment is written like:
+	-- [[Timeline 2267|2267]] <i>[[USS Enterprise NCC-1701|USS Enterprise]]</i>
+	-- so remove italic tags and the links to the Timeline
+	if PropName == "Assegnazione" then
+		ParaString = string.gsub(ParaString, "<i>", "")
+		ParaString = string.gsub(ParaString, "</i>", "")
+		ParaString = string.gsub(ParaString, "%[%[Timeline.-%]%]", "")
+	end
+
+	if HasLinks and EveryLinkProperties[PropName] then
+		-- All the links of the whole value
+		for Link in string.gmatch(ParaString, "%[%[(.-)%]%]") do
+			-- [[Page|shown text]] gives "Page". The parentheses drop
+			-- the second result of gsub (the number of replacements)
+			local Target = (string.gsub(Link, "|.*", ""))
+			-- Images (flags, icons) are decoration, not values
+			if not (Target:match("^%s*[Ff]ile:") or Target:match("^%s*[Ii]mmagine:")) then
+				table.insert(Values, Target)
+			end
+		end
+	else
+		-- Unchanged behaviour: first link of each item, or the item itself
+		local Pattern = HasLinks and "<li>.-%[%[(.-)%]%].-</li>" or "<li>(.-)</li>"
+		for Item in string.gmatch(ParaString, Pattern) do
+			table.insert(Values, (string.gsub(Item, "|.*", "")))
+		end
+	end
+
+	return Values
+end
+
+--- Store in SMW the values of a parameter of an "old"-style template
+-- Usage: {{#invoke:FunzioniGeneriche|ParameterToSemantic|Property|{{{Parameter}}} }}
 --
 -- @param frame The interface to the parameters passed to {{#invoke:}}
--- No return @return Sanitized string representing one or more property values
 function p.ParameterToSemantic(frame)
 	local Separator = ";"
-	local SepDeclaration = "|+sep=" .. Separator
-	local ParaString
-	local FinalArray = {}
-	local PropName
-	local PropValue
-	local LIPattern
-	
-	if frame.args[1] == nil then
-        PropName = "Error"
-    else
-        PropName = frame.args[1]
-        if frame.args[2] == nil then
-        	PropValue = "Error"
-        else
-        	ParaString = frame.args[2]
-        	if string.find(ParaString, "<li>") == nil then
-        		-- Add dummy tags to use a single process afterwards
-        		ParaString = "<li>" .. ParaString .. "</li>"
-        	end
-        	
-        	if string.find(ParaString, "%[%[") == nil then
-        		-- There is no wikilink, plain text
-        		LIPattern = "<li>(.-)</li>"
-        	else
-        		-- A wikilink is present, discard surrounding text
-        		LIPattern = "<li>.-%[%[(.-)%]%].-</li>"
-        	end
-    		
-    		-- Determine if property is Assignment, so process a string like:
-    		-- [[Timeline 2267|2267]] <i>[[USS Enterprise NCC-1701|USS Enterprise]]</i>
-    		if PropName == "Assegnazione" then
-    			-- then remove italic
-    			ParaString = string.gsub(ParaString, "<i>", "")
-    			ParaString = string.gsub(ParaString, "</i>", "")
-    			-- then remove Timeline
-    			ParaString = string.gsub(ParaString, "(%[%[Timeline.-%]%])", "")
-    		end
-			
-    		--Process UL or OL
-    		for Item in string.gmatch(ParaString, LIPattern) do
-    			Item = string.gsub(Item, "(|.*)", "")
-    			table.insert(FinalArray, Item)
-    		end
-    		PropValue = table.concat(FinalArray, Separator) .. SepDeclaration
-        end
-    end
-	mw.smw.set(PropName .. " = " .. PropValue)
+	local PropName = frame.args[1]
+	local ParaString = frame.args[2]
+
+	-- Nothing to store if the call is incomplete
+	if PropName == nil or ParaString == nil then
+		return
+	end
+
+	local Values = p.ParameterValues(PropName, ParaString)
+	mw.smw.set(PropName .. " = " .. table.concat(Values, Separator) .. "|+sep=" .. Separator)
 end
+
 --- OLD simpler original version
 -- Process the value assigned to "EpisodioPersonaggi" of the "old-style"
 -- template (pre-DataTrek) to sanitize it and pass it as clean value to
