@@ -1,4 +1,4 @@
--- Upload automatica di PageToGitHub il 2026-12-31T15:12:11+01:00
+-- Upload automatica di PageToGitHub il 2026-12-31T17:54:11+01:00
 -- Questo codice proviene da Modulo:wikitrek-FunzioniGeneriche
 -- Keyword: wikitrek
 local p = {} --p stands for package
@@ -493,6 +493,81 @@ function p.SVGValidate(frame)
 		return "\n== Validazione ==\n" .. "[[File:Valid SVG 1.1.svg|88px|link=" ..  ValidateURI .. mw.uri.encode(MediaURI, "PATH") .. "]]"
 	else
 		return nil
+	end
+end
+--- Turn a piece of wikitext into the plain words a reader sees.
+-- [[Page|shown]] gives "shown" and [[Page]] gives "Page". Tags, italics and
+-- images are removed, and runs of spaces become one space.
+--
+-- @param Text Wikitext
+-- @return Plain text, trimmed
+function p.PlainText(Text)
+	-- Footnotes and similar reach Lua as "strip markers": drop them
+	Text = string.gsub(Text, "\127[^\127]*\127", "")
+
+	-- Replace every [[...]] with what it shows
+	Text = string.gsub(Text, "%[%[(.-)%]%]", function(Link)
+		-- Images (flags, icons) show no words
+		if Link:match("^%s*[Ff]ile:") or Link:match("^%s*[Ii]mmagine:") then
+			return ""
+		end
+		-- With a label, keep the label (the text after the last "|")
+		local Label = Link:match("|([^|]*)$")
+		if Label and Label ~= "" then
+			return Label
+		end
+		-- Without a label, keep the page name, minus "|", ":" and "Category:"
+		-- (the outer brackets discard gsub's second result, the match count)
+		local Target = (Link:gsub("|.*", ""):gsub("^%s*:", ""))
+		return (Target:gsub("^Category:", ""):gsub("^Categoria:", ""))
+	end)
+
+	-- A line break separates words; other tags (<i>, <b>...) do not
+	Text = string.gsub(Text, "<br%s*/?>", " ")
+	Text = string.gsub(Text, "<[^<>]->", "")
+	-- Remove wiki italics and bold ('' and '''); a single apostrophe stays
+	Text = string.gsub(Text, "''+", "")
+	-- Tidy up the spacing
+	Text = string.gsub(Text, "&nbsp;", " ")
+	Text = string.gsub(Text, "%s+", " ")
+	return (Text:match("^%s*(.-)%s*$"))
+end
+
+--- Plain-text values of a parameter: one per HTML list item, or a single one.
+--
+-- @param ParaString Raw value of the template parameter
+-- @return Array of non-empty strings
+function p.PlainTextList(ParaString)
+	local Values = {}
+	-- Without a list, add dummy tags so that one process serves all cases
+	if string.find(ParaString, "<li>") == nil then
+		ParaString = "<li>" .. ParaString .. "</li>"
+	end
+	for Item in string.gmatch(ParaString, "<li>(.-)</li>") do
+		local Value = p.PlainText(Item)
+		if Value ~= "" then
+			table.insert(Values, Value)
+		end
+	end
+	return Values
+end
+
+--- Store in SMW the words of a free-text parameter, without link markup.
+-- Usage: {{#invoke:FunzioniGeneriche|TextToSemantic|Property|{{{Parameter}}} }}
+--
+-- @param frame The interface to the parameters passed to {{#invoke:}}
+function p.TextToSemantic(frame)
+	local PropName = frame.args[1]
+	local ParaString = frame.args[2]
+
+	-- Nothing to store if the call is incomplete
+	if PropName == nil or ParaString == nil then
+		return
+	end
+
+	-- One call per value: no separator is needed, so ";" in the text is safe
+	for _, Value in ipairs(p.PlainTextList(ParaString)) do
+		mw.smw.set(PropName .. " = " .. Value)
 	end
 end
 return p
