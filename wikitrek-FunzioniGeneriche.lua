@@ -1,4 +1,4 @@
--- Upload automatica di PageToGitHub il 2027-01-01T18:24:53+01:00
+-- Upload automatica di PageToGitHub il 2027-01-01T19:26:22+01:00
 -- Questo codice proviene da Modulo:wikitrek-FunzioniGeneriche
 -- Keyword: wikitrek
 local p = {} --p stands for package
@@ -618,5 +618,30 @@ function p.DatesToSemantic(frame)
 	for _, Value in ipairs(p.DateList(ParaString)) do
 		mw.smw.set(PropName .. " = " .. Value)
 	end
+end
+--- Store in SMW only the number found in a free-text parameter.
+-- For numeric properties whose template field also holds remarks, such as
+-- "1 (Praxis)" or "Almeno 4". The infobox still shows the full text;
+-- SMW gets the FIRST whole number ("Almeno 4" is stored as 4).
+-- It reads whole numbers only: do not use it for decimals ("0,86 g").
+-- Usage: {{#invoke:FunzioniGeneriche|NumberToSemantic|Property|{{{Parameter}}} }}
+--
+-- @param frame The interface to the parameters passed to {{#invoke:}}
+function p.NumberToSemantic(frame)
+	local PropName = frame.args[1]
+	local ParaString = frame.args[2]
+
+	-- Nothing to store if the call is incomplete
+	if PropName == nil or ParaString == nil then
+		return
+	end
+
+	-- Remove links, tags and italics first, so that digits hidden in
+	-- markup (for example in a link target) are not picked up
+	local Text = p.PlainText(ParaString)
+	-- "%d+" is the first run of digits. Without any digit, pass the text
+	-- unchanged, so that SMW still reports it as an error
+	local Number = string.match(Text, "%d+") or Text
+	mw.smw.set(PropName .. " = " .. Number)
 end
 return p
