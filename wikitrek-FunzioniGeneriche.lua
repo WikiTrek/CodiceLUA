@@ -1,4 +1,4 @@
--- Upload automatica di PageToGitHub il 2026-12-31T17:54:11+01:00
+-- Upload automatica di PageToGitHub il 2027-01-01T15:56:40+01:00
 -- Questo codice proviene da Modulo:wikitrek-FunzioniGeneriche
 -- Keyword: wikitrek
 local p = {} --p stands for package
@@ -567,6 +567,51 @@ function p.TextToSemantic(frame)
 
 	-- One call per value: no separator is needed, so ";" in the text is safe
 	for _, Value in ipairs(p.PlainTextList(ParaString)) do
+		mw.smw.set(PropName .. " = " .. Value)
+	end
+end
+--- Dates found in a free-text parameter, written as yyyy-mm-dd.
+-- Reads dates written day first (dd.mm.yyyy or dd/mm/yyyy) from a single value
+-- or from each item of an HTML list, ignoring the words around them.
+--
+-- @param ParaString Raw value of the template parameter
+-- @return Array of strings; an item without a full date is returned as text
+function p.DateList(ParaString)
+	local Dates = {}
+	-- One item per list entry, already free of links, tags and italics
+	for _, Item in ipairs(p.PlainTextList(ParaString)) do
+		local Found = false
+		-- An item can hold more than one date: take them all
+		for Day, Month, Year in string.gmatch(Item, "(%d%d?)[./](%d%d?)[./](%d%d%d%d)") do
+			-- Year-month-day cannot be read the wrong way round
+			table.insert(Dates, string.format("%s-%02d-%02d",
+				Year, tonumber(Month), tonumber(Day)))
+			Found = true
+		end
+		-- No full date (for example only a month and a year): keep the text
+		-- as it is, so that SMW either reads it or reports it as an error
+		if not Found then
+			table.insert(Dates, Item)
+		end
+	end
+	return Dates
+end
+
+--- Store in SMW every date found in a free-text parameter.
+-- Usage: {{#invoke:FunzioniGeneriche|DatesToSemantic|Property|{{{Parameter}}} }}
+--
+-- @param frame The interface to the parameters passed to {{#invoke:}}
+function p.DatesToSemantic(frame)
+	local PropName = frame.args[1]
+	local ParaString = frame.args[2]
+
+	-- Nothing to store if the call is incomplete
+	if PropName == nil or ParaString == nil then
+		return
+	end
+
+	-- One call per date
+	for _, Value in ipairs(p.DateList(ParaString)) do
 		mw.smw.set(PropName .. " = " .. Value)
 	end
 end
