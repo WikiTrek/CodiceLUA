@@ -1,4 +1,4 @@
--- Upload automatica di PageToGitHub il 2027-01-01T19:26:22+01:00
+-- Upload automatica di PageToGitHub il 2027-01-01T19:39:59+01:00
 -- Questo codice proviene da Modulo:wikitrek-FunzioniGeneriche
 -- Keyword: wikitrek
 local p = {} --p stands for package
@@ -643,5 +643,29 @@ function p.NumberToSemantic(frame)
 	-- unchanged, so that SMW still reports it as an error
 	local Number = string.match(Text, "%d+") or Text
 	mw.smw.set(PropName .. " = " .. Number)
+end
+--- Store in SMW a measurement written for readers, such as "0,95 <i>g</i>".
+-- For properties of type Quantity. The markup is removed and the decimal
+-- comma becomes a dot, giving "0.95 g". The infobox keeps the original text.
+-- The unit must be declared on the property page.
+-- Do not use it where a comma separates thousands ("1,000" would become 1.000).
+-- Usage: {{#invoke:FunzioniGeneriche|QuantityToSemantic|Property|{{{Parameter}}} }}
+--
+-- @param frame The interface to the parameters passed to {{#invoke:}}
+function p.QuantityToSemantic(frame)
+	local PropName = frame.args[1]
+	local ParaString = frame.args[2]
+
+	-- Nothing to store if the call is incomplete
+	if PropName == nil or ParaString == nil then
+		return
+	end
+
+	-- Remove links, tags and italics
+	local Text = p.PlainText(ParaString)
+	-- Replace a comma ONLY when it stands between two digits; %1 and %2
+	-- put those digits back. The outer brackets drop gsub's match count
+	Text = (string.gsub(Text, "(%d),(%d)", "%1.%2"))
+	mw.smw.set(PropName .. " = " .. Text)
 end
 return p
