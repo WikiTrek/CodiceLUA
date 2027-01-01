@@ -1,4 +1,4 @@
--- Upload automatica di PageToGitHub il 2027-01-01T15:56:40+01:00
+-- Upload automatica di PageToGitHub il 2027-01-01T18:24:53+01:00
 -- Questo codice proviene da Modulo:wikitrek-FunzioniGeneriche
 -- Keyword: wikitrek
 local p = {} --p stands for package
@@ -304,13 +304,17 @@ function p.SortedPropertiesList(frame)
 	return table.concat(AllP, ",")
 end
 
--- Properties where ONE list item can legitimately name SEVERAL values (co-authors).
+-- Properties where ONE list item, or a whole value, can legitimately name SEVERAL
+-- people (co-authors, co-composers, co-directors): EVERY link is a value.
 -- Every other property keeps only the FIRST link of each item, because the further
 -- links are remarks (episodes, places, people) and not values.
 local EveryLinkProperties = {
 	["Autore"] = true,
 	["Storia di"] = true,
 	["Sceneggiatura di"] = true,
+	["Screenplay"] = true,    -- film screenplays
+	["Regista"] = true,       -- episodes with two directors
+	["Compositore"] = true,   -- episodes with two composers
 }
 
 --- Extract the values contained in a parameter of an "old"-style template
